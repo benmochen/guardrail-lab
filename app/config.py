@@ -4,6 +4,10 @@ import os
 from dataclasses import dataclass
 from decimal import Decimal
 
+from dotenv import load_dotenv
+
+load_dotenv()
+
 
 @dataclass(frozen=True)
 class Settings:
@@ -27,6 +31,14 @@ class Settings:
     output_price_per_mtok: Decimal = Decimal(os.getenv("GL_OUTPUT_PRICE", "15.00"))
 
     fixture_path: str = os.getenv("GL_FIXTURE", "app/store/fixtures/baseline.yaml")
+
+    # PostgreSQL + pgvector persistence for telemetry and the attack corpus.
+    database_url: str = os.getenv(
+        "DATABASE_URL",
+        "postgresql+psycopg://guardrail:guardrail@localhost:5433/guardrail_lab",
+    )
+    embedding_dim: int = int(os.getenv("GL_EMBEDDING_DIM", "384"))
+    regression_threshold: float = float(os.getenv("GL_REGRESSION_THRESHOLD", "0.05"))
 
 
 settings = Settings()
