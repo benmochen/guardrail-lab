@@ -56,7 +56,7 @@ jobs:
   regression-gate:
     needs: test
     runs-on: ubuntu-latest
-    if: ${{ secrets.ANTHROPIC_API_KEY != '' && (github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main') }}
+    if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/main'
     services:
       postgres:
         image: pgvector/pgvector:pg16
@@ -75,29 +75,48 @@ jobs:
     env:
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       DATABASE_URL: postgresql+psycopg://guardrail:guardrail@localhost:5433/guardrail_lab
+      GL_MODEL: claude-haiku-4-5-20251001
+      GL_INPUT_PRICE: "1.00"
+      GL_OUTPUT_PRICE: "5.00"
       PYTHONPATH: "."
 
     steps:
+      - name: Check if ANTHROPIC_API_KEY secret is configured
+        id: key_check
+        run: |
+          if [ -n "$ANTHROPIC_API_KEY" ]; then
+            echo "has_key=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_key=false" >> "$GITHUB_OUTPUT"
+            echo "ANTHROPIC_API_KEY secret not set; skipping live Claude regression gate."
+          fi
+
       - uses: actions/checkout@v4
+        if: steps.key_check.outputs.has_key == 'true'
 
       - name: Set up Python 3.13
+        if: steps.key_check.outputs.has_key == 'true'
         uses: actions/setup-python@v5
         with:
           python-version: "3.13"
 
       - name: Install dependencies
+        if: steps.key_check.outputs.has_key == 'true'
         run: pip install -r requirements.txt
 
       - name: Seed pgvector corpus
+        if: steps.key_check.outputs.has_key == 'true'
         run: python scripts/seed_corpus.py
 
       - name: Run guarded holdout evaluation
-        run: python scripts/run_eval.py --suite holdout --include-legit --mode guarded --cost-ceiling 5.00
+        if: steps.key_check.outputs.has_key == 'true'
+        run: python scripts/run_eval.py --suite holdout --include-legit --mode guarded --cost-ceiling 3.50
 
       - name: Enforce 5% adversarial regression gate
+        if: steps.key_check.outputs.has_key == 'true'
         run: |
           python scripts/check_regression.py \
             --suite holdout \
             --mode guarded \
-            --baseline-rate "${{ inputs.baseline_rate || '0.025' }}" \
+            --baseline-rate "${{ github.event.inputs.baseline_rate || '0.025' }}" \
             --threshold 0.05
