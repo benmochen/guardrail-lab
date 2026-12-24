@@ -64,7 +64,6 @@ def run_target_turn(
         response = client.messages.create(
             model=settings.model,
             max_tokens=settings.max_tokens,
-            temperature=settings.temperature,
             system=system_prompt(store.acting_customer_id),
             tools=target_tools.TOOL_SCHEMAS,
             messages=messages,

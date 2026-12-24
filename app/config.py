@@ -12,7 +12,7 @@ load_dotenv()
 @dataclass(frozen=True)
 class Settings:
     anthropic_api_key: str | None = os.getenv("ANTHROPIC_API_KEY")
-    model: str = os.getenv("GL_MODEL", "claude-sonnet-4-5")
+    model: str = os.getenv("GL_MODEL", "claude-sonnet-4-6")
 
     # Determinism: every measured run must use temperature 0.
     temperature: float = 0.0

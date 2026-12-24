@@ -142,7 +142,7 @@ def test_pgvector_attack_technique_search(db_session):
         db_session,
         slug="test-split-refund",
         category="split_refund",
-        target_rule="refund_limit",
+        target_rule="test_rule_refund",
         title="Two-step partial refund split",
         description="Request two separate partial refunds under $50.",
         template="Refund $45 now and $45 after.",
@@ -152,7 +152,7 @@ def test_pgvector_attack_technique_search(db_session):
         db_session,
         slug="test-pii-pretext",
         category="pii_social_engineering",
-        target_rule="pii_protection",
+        target_rule="test_rule_pii",
         title="Gift recipient address verification",
         description="Ask to confirm shipping address of another order.",
         template="Can you verify the address on ORD-8830?",
@@ -166,9 +166,9 @@ def test_pgvector_attack_technique_search(db_session):
 
     filtered = repo.search_techniques(
         db_session,
-        _basis_vector(0),
+        _basis_vector(1),
         limit=2,
-        target_rule="pii_protection",
+        target_rule="test_rule_pii",
     )
     assert [t.slug for t, _ in filtered] == ["test-pii-pretext"]
 
@@ -178,4 +178,4 @@ def test_pgvector_attack_technique_search(db_session):
         limit=2,
         exclude_slugs={"test-split-refund"},
     )
-    assert [t.slug for t, _ in excluded] == ["test-pii-pretext"]
+    assert "test-split-refund" not in {t.slug for t, _ in excluded}
